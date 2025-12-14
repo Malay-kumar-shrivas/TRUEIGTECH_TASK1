@@ -29,6 +29,25 @@ Express + Prisma + PostgreSQL API with a Next.js frontend. Supports auth, follow
    - Web: http://localhost:3000
    - DB: postgres:17 on 5432 (postgres/postgres, db: instadb)
 
+<details>
+<summary>Local install/run (without Docker)</summary>
+
+1) API
+   - `cd api`
+   - `cp .env.example .env` (create one if missing; set `DATABASE_URL` and `JWT_SECRET`)
+   - `npm install`
+   - `npx prisma generate && npx prisma db push`
+   - `npm run dev` (or `npm start` for prod)
+
+2) Web
+   - `cd web`
+   - `cp .env.example .env` (create with `NEXT_PUBLIC_API_BASE=http://localhost:4000`)
+   - `npm install`
+   - `npm run dev` (or `npm run build && npm start` for prod)
+
+Ensure Postgres is running locally with matching credentials (`postgres/postgres`, db `instadb`) or update `DATABASE_URL`.
+</details>
+
 ## Key API Routes (authenticated unless noted)
 - `POST /auth/signup`, `POST /auth/login` (public)
 - `POST /follows/:userId`, `DELETE /follows/:userId`

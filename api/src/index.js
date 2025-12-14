@@ -257,19 +257,18 @@ app.get(
   authRequired,
   asyncHandler(async (req, res) => {
     const query = (req.query.q || req.query.query || '').trim();
-    const hasQuery = Boolean(query);
+    if (!query) return res.json({ users: [] });
+    const numericQuery = Number(query);
+    const numericFilter = Number.isNaN(numericQuery) ? null : numericQuery;
 
     const users = await prisma.user.findMany({
       where: {
         id: { not: req.user.id },
-        ...(hasQuery
-          ? {
-              OR: [
-                { username: { contains: query, mode: 'insensitive' } },
-                { email: { contains: query, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
+        OR: [
+          { username: { contains: query, mode: 'insensitive' } },
+          { email: { contains: query, mode: 'insensitive' } },
+          ...(numericFilter ? [{ id: numericFilter }] : []),
+        ],
       },
       orderBy: { createdAt: 'desc' },
       take: 25,

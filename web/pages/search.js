@@ -13,6 +13,7 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [performed, setPerformed] = useState(false);
+  const [debounceId, setDebounceId] = useState(null);
 
   const fetchUsers = async (term) => {
     setError('');
@@ -31,13 +32,25 @@ export default function Search() {
   useEffect(() => {
     if (!hydrated) return;
     if (!token) router.replace('/login');
-    else fetchUsers('');
   }, [hydrated, token]);
 
   const search = async (e) => {
     e.preventDefault();
     await fetchUsers(query.trim());
   };
+
+  useEffect(() => {
+    if (!token || !hydrated) return;
+    if (!query.trim()) {
+      setResults([]);
+      setPerformed(false);
+      return;
+    }
+    if (debounceId) clearTimeout(debounceId);
+    const id = setTimeout(() => fetchUsers(query.trim()), 300);
+    setDebounceId(id);
+    return () => clearTimeout(id);
+  }, [query, token, hydrated]);
 
   const toggleFollow = async (id, isFollowing) => {
     try {
@@ -77,14 +90,17 @@ export default function Search() {
         </form>
         {error && <div className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>{error}</div>}
         {loading && <div className="card">Looking for users...</div>}
-        {!loading && performed && results.length === 0 && <div className="card">No users found yet. Try a different username/email.</div>}
-        {!loading && !performed && <div className="card">Type a name to search or browse suggestions below.</div>}
+        {!loading && performed && results.length === 0 && <div className="card">No users found. Try a different username/email.</div>}
+        {!loading && !performed && <div className="card">Type a name to search.</div>}
         {results.map((item) => (
-          <div key={item.user.id} className="card row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <div
+            key={item.user.id}
+            className="card row"
+            style={{ justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+            onClick={() => router.push(`/profile/${item.user.id}`)}
+          >
             <div className="stack">
-              <Link href={`/profile/${item.user.id}`}>
-                <strong>@{item.user.username}</strong>
-              </Link>
+              <strong>@{item.user.username}</strong>
               <small className="muted">{item.user.email}</small>
               <div className="row" style={{ gap: 10 }}>
                 <span className="pill">Followers: {item.followerCount}</span>
@@ -92,7 +108,12 @@ export default function Search() {
                 <span className="pill">Posts: {item.postsCount}</span>
               </div>
             </div>
-            <button onClick={() => toggleFollow(item.user.id, item.isFollowing)}>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFollow(item.user.id, item.isFollowing);
+              }}
+            >
               {item.isFollowing ? 'Unfollow' : 'Follow'}
             </button>
           </div>
